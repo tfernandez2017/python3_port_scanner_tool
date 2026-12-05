@@ -22,6 +22,25 @@ def scan_port(ipaddress, port):
     except:
         pass
 
+# Banner function to add Banner Grabbing feature
+def banner_grabber(ip, port):
+      try:
+        #   Initialize a socket and connect to the given IP and port
+        my_walkie_talkie = socket.socket()
+        my_walkie_talkie.settimeout(5)
+        my_walkie_talkie.connect((ip, int(port)))
+
+#         Receive Banner and Decode to a string
+        banner = my_walkie_talkie.recv(1024).decode().strip()
+        print(f"Banner for {ip}:{port} -> {banner}")
+      except socket.error as e:
+          print(f"Error: {e}")
+      finally:
+          # Ensure socket is closed after the operation
+          my_walkie_talkie.close()
+
+
+
 # targets will contain user's input (IP address(s))
 # ports will contain user's input (how many port numbers)
 targets = input(" [*] Enter Targets to Scan (split them by ,): ")
@@ -39,6 +58,7 @@ if ',' in targets:
         scan(ipaddr.strip(' '), ports)
 else:
     scan(targets, ports)
+    banner_grabber(targets, ports)
 
 
 
