@@ -7,7 +7,7 @@ import termcolor
 # Set up for loop based on number of ports User enters for an IP address
 def scan(target, ports):
     print(termcolor.colored('\n ' + ' Starting Scan for ' + str(target), 'cyan'))
-    for port in range(1, ports):
+    for port in range(1, ports + 1):
         scan_port(target, port)
 
 # Create a socket connection, take an IP Address and a Port
@@ -16,28 +16,23 @@ def scan(target, ports):
 def scan_port(ipaddress, port):
     try:
         my_walkie_talkie = socket.socket()
+        my_walkie_talkie.settimeout(1.5) # Prevents hanging on filtered ports
         my_walkie_talkie.connect((ipaddress, port))
-        print("[+] Port Opened " + str(port))
+
+        # Try banner grabbing with already connected socket
+        try:
+            banner = my_walkie_talkie.recv(1024).decode('utf-8', errors='ignore').strip()
+            if banner:
+                print(termcolor.colored(f"[+] Port {port} Open -> Banner: {banner}", 'green'))
+            else:
+                print(termcolor.colored(f"[+] Port {port} Open (No Banner)", 'green'))
+        except socket.timeout:
+            print(termcolor.colored(f"[+] Port {port} Open (Service didn't send a banner first)", 'green'))
+
         my_walkie_talkie.close()
-    except:
+    except (socket.timeout, ConnectionRefusedError, OSError):
+        # Port is Closed/unreachable
         pass
-
-# Banner function to add Banner Grabbing feature
-def banner_grabber(ip, port):
-      try:
-        #   Initialize a socket and connect to the given IP and port
-        my_walkie_talkie = socket.socket()
-        my_walkie_talkie.settimeout(5)
-        my_walkie_talkie.connect((ip, int(port)))
-
-#         Receive Banner and Decode to a string
-        banner = my_walkie_talkie.recv(1024).decode().strip()
-        print(f"Banner for {ip}:{port} -> {banner}")
-      except socket.error as e:
-          print(f"Error: {e}")
-      finally:
-          # Ensure socket is closed after the operation
-          my_walkie_talkie.close()
 
 
 
@@ -55,10 +50,10 @@ ports = int(input(" [*] Enter Number of Ports to Scan: "))
 if ',' in targets:
     print(termcolor.colored((" [*] Scanning Multiple Targets"), 'green'))
     for ipaddr in targets.split(','):
-        scan(ipaddr.strip(' '), ports)
+        scan(ipaddr.strip(), ports)
 else:
-    scan(targets, ports)
-    banner_grabber(targets, ports)
+    scan(targets.strip(), ports)
+
 
 
 
